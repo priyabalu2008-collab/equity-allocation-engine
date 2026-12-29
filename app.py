@@ -15,7 +15,8 @@ st.set_page_config(
 
 st.title("🏛️ Equity Allocation Engine")
 st.caption("Proprietary 100-Point Public Equity Scoring & Capital Deployment System")
-st.write("Hello! Please type the **stock ticker symbol** you would like to analyze (for example, **AAPL**, **JPM**, **KO**, or **D05.SI**).")
+
+st.info("ℹ️ **Single-Ticker Mode:** Enter **one stock ticker symbol** at a time (for example, **D05.SI**, **KO**, or **JPM**).")
 
 # ---------------------------------------------------------
 # 2. HIDDEN SYSTEM PROMPT (WHITE-LABELED 100-PT FRAMEWORK)
@@ -131,18 +132,22 @@ if not api_key:
         st.caption("Get your key from Google AI Studio.")
 
 # ---------------------------------------------------------
-# 5. USER INPUT & ANALYSIS EXECUTION
+# 5. SINGLE-TICKER INPUT & ANALYSIS EXECUTION
 # ---------------------------------------------------------
 with st.form("ticker_form"):
     ticker_input = st.text_input(
-        "Target Ticker Symbol",
-        placeholder="Type ticker symbol here (e.g., JPM, AAPL, KO, D05.SI)..."
+        "Enter Single Ticker Symbol",
+        max_chars=12,
+        placeholder="e.g., D05.SI",
+        help="Type only one stock ticker symbol at a time."
     ).strip().upper()
     submitted = st.form_submit_button("Run Equity Allocation Engine")
 
 if submitted:
     if not ticker_input:
-        st.warning("Please type a stock ticker symbol first.")
+        st.warning("Please type one stock ticker symbol first.")
+    elif any(sep in ticker_input for sep in [",", " ", ";", "/", "|"]):
+        st.warning("Please enter **only one** ticker symbol at a time (for example, `D05.SI` or `KO`).")
     elif not api_key:
         st.error("Missing Gemini API Key. Please add GEMINI_API_KEY to Streamlit Secrets or enter it in the sidebar.")
     else:
@@ -150,14 +155,14 @@ if submitted:
             live_data = fetch_live_stock_data(ticker_input)
 
             if not live_data:
-                st.error(f"Could not find live market data for '{ticker_input}'. Please verify the ticker symbol (for international stocks, include the exchange suffix like D05.SI).")
+                st.error(f"Could not find live market data for '{ticker_input}'. Please verify the ticker symbol (for SGX stocks, include `.SI` like `D05.SI`).")
             else:
                 try:
                     client = genai.Client(api_key=api_key)
                     prompt = f"Analyze the following company using live financial data and generate the Equity Allocation Engine Brief:\n\n{live_data}"
 
                     response = client.models.generate_content(
-                        model="gemini-2.5-flash",
+                        model="gemini-3.5-flash-lite",
                         contents=prompt,
                         config=types.GenerateContentConfig(
                             system_instruction=SYSTEM_INSTRUCTION,
