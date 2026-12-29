@@ -4,19 +4,15 @@ import yfinance as yf
 from google import genai
 from google.genai import types
 
-# ---------------------------------------------------------
 # 1. PAGE SETUP & CUSTOM STYLING
-# ---------------------------------------------------------
 st.set_page_config(
     page_title="Equity Allocation Engine",
     page_icon="🏛️",
     layout="centered"
 )
 
-# Custom CSS for compact input styling and deep institutional blue button with hover effect
 st.markdown("""
     <style>
-    /* Style the submit button with institutional navy/blue gradient and hover lift */
     div[data-testid="stFormSubmitButton"] > button {
         background-color: #1E3A8A;
         color: #FFFFFF;
@@ -43,12 +39,9 @@ st.markdown("""
 
 st.title("🏛️ Equity Allocation Engine")
 st.caption("Proprietary 100-Point Public Equity Scoring & Capital Deployment System")
-
 st.info("ℹ️ **Single-Ticker Mode:** Enter **one stock ticker symbol** at a time (for example, **D05.SI**, **KO**, or **JPM**).")
 
-# ---------------------------------------------------------
 # 2. HIDDEN SYSTEM PROMPT (WHITE-LABELED 100-PT FRAMEWORK)
-# ---------------------------------------------------------
 SYSTEM_INSTRUCTION = """
 You are an elite Chief Investment Officer and Master Capital Allocator running the Equity Allocation Engine for an institutional investment holding company. 
 You will receive live financial data for a company and evaluate it using an internal 100-point multi-disciplinary rubric.
@@ -99,9 +92,7 @@ REQUIRED MARKDOWN OUTPUT FORMAT:
 * **Action:** **[Action Command]** — [1-sentence execution guidance with key price levels]
 """
 
-# ---------------------------------------------------------
 # 3. LIVE DATA FETCHER (YAHOO FINANCE)
-# ---------------------------------------------------------
 @st.cache_data(ttl=900)
 def fetch_live_stock_data(ticker_symbol: str) -> str:
     stock = yf.Ticker(ticker_symbol)
@@ -148,9 +139,7 @@ def fetch_live_stock_data(ticker_symbol: str) -> str:
     formatted_lines = [f"- {k}: {v}" for k, v in metrics.items()]
     return "\n".join(formatted_lines)
 
-# ---------------------------------------------------------
-# 4. API KEY CONFIGURATION (STREAMLIT SECRETS OR SIDEBAR)
-# ---------------------------------------------------------
+# 4. API KEY CONFIGURATION
 api_key = st.secrets.get("GEMINI_API_KEY") if "GEMINI_API_KEY" in st.secrets else os.environ.get("GEMINI_API_KEY")
 
 if not api_key:
@@ -159,10 +148,8 @@ if not api_key:
         api_key = st.text_input("Enter your Gemini API Key", type="password")
         st.caption("Get your key from Google AI Studio.")
 
-# ---------------------------------------------------------
 # 5. COMPACT HALF-WIDTH SINGLE-TICKER INPUT & BUTTON
-# ---------------------------------------------------------
-col1, col2 = st.columns([1, 1])  # Restricts form to the left half (50% width) of the screen
+col1, col2 = st.columns([1, 1])
 
 with col1:
     with st.form("ticker_form"):
@@ -191,4 +178,17 @@ if submitted:
                 try:
                     client = genai.Client(api_key=api_key)
                     prompt = f"Analyze the following company using live financial data and generate the Equity Allocation Engine Brief:\n\n{live_data}"
-
+                    response = client.models.generate_content(
+                        model="gemini-3.5-flash-lite",
+                        contents=prompt,
+                        config=types.GenerateContentConfig(
+                            system_instruction=SYSTEM_INSTRUCTION,
+                            temperature=0.2,
+                        ),
+                    )
+                    st.markdown("---")
+                    st.markdown(response.text)
+                    with st.expander("View Raw Live Financial Data Injected"):
+                        st.text(live_data)
+                except Exception as e:
+                    st.error(f"Analysis failed: {e}")
