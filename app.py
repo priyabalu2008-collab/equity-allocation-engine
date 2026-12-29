@@ -5,13 +5,41 @@ from google import genai
 from google.genai import types
 
 # ---------------------------------------------------------
-# 1. PAGE SETUP & GREETING
+# 1. PAGE SETUP & CUSTOM STYLING
 # ---------------------------------------------------------
 st.set_page_config(
     page_title="Equity Allocation Engine",
     page_icon="🏛️",
     layout="centered"
 )
+
+# Custom CSS for compact input styling and deep institutional blue button with hover effect
+st.markdown("""
+    <style>
+    /* Style the submit button with institutional navy/blue gradient and hover lift */
+    div[data-testid="stFormSubmitButton"] > button {
+        background-color: #1E3A8A;
+        color: #FFFFFF;
+        border: none;
+        border-radius: 6px;
+        padding: 0.45rem 1.25rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.2s ease-in-out;
+        box-shadow: 0 2px 4px rgba(30, 58, 138, 0.25);
+        width: 100%;
+    }
+    div[data-testid="stFormSubmitButton"] > button:hover {
+        background-color: #2563EB;
+        color: #FFFFFF;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(37, 99, 235, 0.35);
+    }
+    div[data-testid="stFormSubmitButton"] > button:active {
+        transform: translateY(0px);
+    }
+    </style>
+""", unsafe_allow_html=True)
 
 st.title("🏛️ Equity Allocation Engine")
 st.caption("Proprietary 100-Point Public Equity Scoring & Capital Deployment System")
@@ -132,16 +160,19 @@ if not api_key:
         st.caption("Get your key from Google AI Studio.")
 
 # ---------------------------------------------------------
-# 5. SINGLE-TICKER INPUT & ANALYSIS EXECUTION
+# 5. COMPACT HALF-WIDTH SINGLE-TICKER INPUT & BUTTON
 # ---------------------------------------------------------
-with st.form("ticker_form"):
-    ticker_input = st.text_input(
-        "Enter Single Ticker Symbol",
-        max_chars=12,
-        placeholder="e.g., D05.SI",
-        help="Type only one stock ticker symbol at a time."
-    ).strip().upper()
-    submitted = st.form_submit_button("Run Equity Allocation Engine")
+col1, col2 = st.columns([1, 1])  # Restricts form to the left half (50% width) of the screen
+
+with col1:
+    with st.form("ticker_form"):
+        ticker_input = st.text_input(
+            "Single Ticker Symbol",
+            max_chars=12,
+            placeholder="e.g., D05.SI",
+            help="Type only one stock ticker symbol at a time."
+        ).strip().upper()
+        submitted = st.form_submit_button("Analyze Ticker")
 
 if submitted:
     if not ticker_input:
@@ -161,20 +192,3 @@ if submitted:
                     client = genai.Client(api_key=api_key)
                     prompt = f"Analyze the following company using live financial data and generate the Equity Allocation Engine Brief:\n\n{live_data}"
 
-                    response = client.models.generate_content(
-                        model="gemini-3.5-flash-lite",
-                        contents=prompt,
-                        config=types.GenerateContentConfig(
-                            system_instruction=SYSTEM_INSTRUCTION,
-                            temperature=0.2,
-                        ),
-                    )
-
-                    st.markdown("---")
-                    st.markdown(response.text)
-
-                    with st.expander("View Raw Live Financial Data Injected"):
-                        st.text(live_data)
-
-                except Exception as e:
-                    st.error(f"Analysis failed: {e}")
